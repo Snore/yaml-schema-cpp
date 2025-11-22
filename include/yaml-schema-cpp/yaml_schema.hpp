@@ -23,7 +23,8 @@ static std::string            OPTIONS          = SCHEMA_PREFIX + "options";
 static std::string            DEFAULT          = SCHEMA_PREFIX + "default";
 static std::string            VALUE            = SCHEMA_PREFIX + "value";
 static std::string            BASE             = SCHEMA_PREFIX + "base";
-static std::list<std::string> RESERVED_KEYS{TYPE, MANDATORY, DOC, OPTIONS, DEFAULT, BASE};
+static std::string            HIDDEN           = SCHEMA_PREFIX + "hidden";
+static std::list<std::string> RESERVED_KEYS{TYPE, MANDATORY, DOC, OPTIONS, DEFAULT, BASE};  // HIDDEN is not reserved
 static std::list<std::string> REQUIRED_KEYS{TYPE, MANDATORY, DOC};
 
 YAML::Node loadSchema(std::string                     schema_file,
@@ -47,6 +48,7 @@ bool applySchema(YAML::Node&                     node_input,
 bool applySchemaRecursive(YAML::Node&                     node_input,
                           YAML::Node&                     node_input_parent,
                           const YAML::Node&               node_schema,
+                          const YAML::Node&               node_schema_root,
                           const std::vector<std::string>& folders,
                           std::stringstream&              log,
                           const std::string&              acc_field,

@@ -64,6 +64,7 @@ YAML::Node loadSchema(std::string                     name_schema,
     return node_schema;
 }
 
+// TODO add check to make sure _hidden is only at the root node
 void checkSchema(const YAML::Node&               node_schema,
                  const std::string&              node_field,
                  const YAML::Node&               node_schema_parent,
@@ -480,12 +481,13 @@ bool applySchema(YAML::Node&                     node_input,
     if (not node_schema.IsDefined()) return false;
 
     // Check node_input against node_schema
-    return applySchemaRecursive(node_input, node_input, node_schema, folders, log, acc_field, override);
+    return applySchemaRecursive(node_input, node_input, node_schema, node_schema, folders, log, acc_field, override);
 }
 
 bool applySchemaRecursive(YAML::Node&                     node_input,
                           YAML::Node&                     node_input_parent,
                           const YAML::Node&               node_schema,
+                          const YAML::Node&               node_schema_root,
                           const std::vector<std::string>& folders,
                           std::stringstream&              log,
                           const std::string&              acc_field,
@@ -571,6 +573,22 @@ bool applySchemaRecursive(YAML::Node&                     node_input,
                             node_input, node_schema[TYPE].as<std::string>(), folders, log, acc_field, override) and
                         is_valid;
                 }
+                else if (node_schema_root[node_schema[TYPE].as<std::string>()])  // does the definition of the schema
+                                                                                 // exist as a node in the same file
+                {
+                    auto node_schema_hidden = Clone(node_schema_root[node_schema[TYPE].as<std::string>()]);
+                    node_schema_hidden.remove(HIDDEN);
+
+                    is_valid = applySchemaRecursive(node_input,
+                                                    node_input,
+                                                    node_schema_hidden,
+                                                    node_schema_root,
+                                                    folders,
+                                                    log,
+                                                    acc_field,
+                                                    override) and
+                               is_valid;
+                }
                 // non trivial type also failed
                 else
                 {
@@ -599,6 +617,7 @@ bool applySchemaRecursive(YAML::Node&                     node_input,
                         is_valid                = applySchemaRecursive(node_input_i,
                                                         node_input,
                                                         node_schema_i,
+                                                        node_schema_root,
                                                         folders,
                                                         log,
                                                         acc_field + "[" + std::to_string(i) + "]",
@@ -675,20 +694,26 @@ bool applySchemaRecursive(YAML::Node&                     node_input,
             node_input_parent[field] = node_input;
         }
 
-        // iterate all childs
-        for (auto node_schema_child : node_schema)
+        // iterate all children if it's not hidden. If it is hidden, we skip the children and do not check them against
+        // the schema. This allows to have a hidden node with any content. If hidden is not defined, we assume it is
+        // false
+        if ((not node_schema[HIDDEN]) or (not node_schema[HIDDEN].as<bool>()))
         {
-            YAML::Node node_input_child = node_input[node_schema_child.first.as<std::string>()];
+            for (auto node_schema_child : node_schema)
+            {
+                YAML::Node node_input_child = node_input[node_schema_child.first.as<std::string>()];
 
-            is_valid = applySchemaRecursive(
-                           node_input_child,
-                           node_input,
-                           node_schema_child.second,
-                           folders,
-                           log,
-                           (acc_field.empty() ? "" : acc_field + "/") + node_schema_child.first.as<std::string>(),
-                           override) and
-                       is_valid;
+                is_valid = applySchemaRecursive(
+                               node_input_child,
+                               node_input,
+                               node_schema_child.second,
+                               node_schema_root,
+                               folders,
+                               log,
+                               (acc_field.empty() ? "" : acc_field + "/") + node_schema_child.first.as<std::string>(),
+                               override) and
+                           is_valid;
+            }
         }
     }
 
