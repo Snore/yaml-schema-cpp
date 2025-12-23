@@ -70,7 +70,7 @@ include_directories("${PROJECT_BINARY_DIR}/conf")
 
 # ------ DEPENDENCIES ------
 find_package(yaml-cpp 0.7 REQUIRED)
-find_package(Eigen3 REQUIRED)
+find_package(Eigen3) # TODO PUT BACK
 IF(BOOST_FILESYSTEM_LIB)
     message(STATUS "Finding Boost::filesystem")
     find_package(Boost REQUIRED COMPONENTS filesystem system)
@@ -92,7 +92,11 @@ target_include_directories(
     $<INSTALL_INTERFACE:include>)
 
 target_link_libraries(${PROJECT_NAME} PUBLIC yaml-cpp)
-target_link_libraries(${PROJECT_NAME} PUBLIC Eigen3::Eigen)
+IF(Eigen3_FOUND)
+    message(STATUS "Linking with Eigen3")
+    target_link_libraries(${PROJECT_NAME} PUBLIC Eigen3::Eigen)
+    target_compile_definitions(${PROJECT_NAME} PUBLIC EIGEN )
+ENDIF()
 IF(BOOST_FILESYSTEM_LIB)
     message(STATUS "Linking with Boost::filesystem")
     target_link_libraries(${PROJECT_NAME} PUBLIC Boost::filesystem)

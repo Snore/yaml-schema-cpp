@@ -1,8 +1,11 @@
 #pragma once
 
+#ifdef EIGEN
 #include <Eigen/Dense>
 
 #include "yaml-schema-cpp/yaml_conversion.hpp"
+#endif  // EIGEN
+
 #include "yaml-cpp/yaml.h"
 #include "yaml-schema-cpp/yaml_utils.hpp"
 
@@ -184,7 +187,7 @@ static bool compare(const YAML::Node& node1, const YAML::Node& node2, const std:
     throw std::runtime_error("compare() not implemented for type " + type);
 }
 
-#define SETZERO_EIGEN(size)                                                                                           \
+#define SETZERO_EIGEN_S(size)                                                                                         \
     if (type == "Vector" #size "d" or type == "Eigen::Vector" #size "d")                                              \
     {                                                                                                                 \
         node = Eigen::Matrix<double, size, 1>::Zero();                                                                \
@@ -194,6 +197,20 @@ static bool compare(const YAML::Node& node1, const YAML::Node& node2, const std:
         node = Eigen::Matrix<double, size, size>::Zero();                                                             \
     }
 
+#define SETZERO_EIGEN                                                                                                 \
+    if (type == "VectorXd" or type == "Eigen::VectorXd") node = Eigen::VectorXd::Zero(3);                             \
+    if (type == "MatrixXd" or type == "Eigen::MatrixXd") node = Eigen::MatrixXd::Zero(3, 2);                          \
+    SETZERO_EIGEN_S(1)                                                                                                \
+    SETZERO_EIGEN_S(2)                                                                                                \
+    SETZERO_EIGEN_S(3)                                                                                                \
+    SETZERO_EIGEN_S(4)                                                                                                \
+    SETZERO_EIGEN_S(5)                                                                                                \
+    SETZERO_EIGEN_S(6)                                                                                                \
+    SETZERO_EIGEN_S(7)                                                                                                \
+    SETZERO_EIGEN_S(8)                                                                                                \
+    SETZERO_EIGEN_S(9)                                                                                                \
+    SETZERO_EIGEN_S(10)
+
 static void setZero(YAML::Node& node, const std::string& type)
 {
     if (type == "bool") node = "false";
@@ -201,19 +218,8 @@ static void setZero(YAML::Node& node, const std::string& type)
     if (type == "float" or type == "double") node = "0.0";
     if (type == "char") node = "A";
     if (type == "string" or type == "std::string") node = "whatever";
-    if (type == "VectorXd" or type == "Eigen::VectorXd") node = Eigen::VectorXd::Zero(3);
-    if (type == "MatrixXd" or type == "Eigen::MatrixXd") node = Eigen::MatrixXd::Zero(3, 2);
 
-    SETZERO_EIGEN(1)
-    SETZERO_EIGEN(2)
-    SETZERO_EIGEN(3)
-    SETZERO_EIGEN(4)
-    SETZERO_EIGEN(5)
-    SETZERO_EIGEN(6)
-    SETZERO_EIGEN(7)
-    SETZERO_EIGEN(8)
-    SETZERO_EIGEN(9)
-    SETZERO_EIGEN(10)
+    SETZERO_EIGEN
 }
 
 static std::string getZeroString(const std::string& type)
@@ -247,7 +253,7 @@ static std::string getZeroString(const std::string& type)
         }
     }
 
-    return "type uknown!";
+    return "type unknown!";
 }
 
 }  // namespace yaml_schema_cpp
